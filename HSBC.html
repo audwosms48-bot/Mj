@@ -649,28 +649,64 @@
     overflow-y: auto;
   }
   #txDetailOverlay.open { display: flex; }
+  .txd-topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 6px 16px 10px;
+  }
+  .txd-back {
+    font-size: 26px;
+    color: #000;
+    line-height: 1;
+    cursor: pointer;
+  }
+  .txd-title-block {
+    text-align: center;
+  }
+  .txd-title-block .txd-acct-name {
+    font-size: 16px;
+    font-weight: 600;
+    color: #000;
+  }
+  .txd-title-block .txd-acct-num {
+    font-size: 12px;
+    color: #000;
+    margin-top: 1px;
+  }
+  .txd-share-icon {
+    width: 22px; height: 22px;
+    color: #000;
+  }
+  .txd-drag {
+    width: 36px;
+    height: 4px;
+    background: #d1d1d6;
+    border-radius: 2px;
+    margin: 0 auto 10px;
+  }
   .txd-header {
     display: flex;
     justify-content: space-between;
     align-items: center;
     padding: 14px 16px 12px;
-    border-bottom: 1px solid #e5e5ea;
+    border-top: 1px solid #e5e5ea;
   }
   .txd-header-title {
     font-size: 20px;
-    font-weight: 700;
-    color: #1c1c1e;
+    font-weight: 400;
+    color: #000;
   }
   .txd-search-icon {
     width: 24px; height: 24px;
-    color: #1c1c1e;
+    color: #000;
   }
   .txd-date-band {
     background: #f2f2f7;
-    padding: 7px 16px;
-    font-size: 13px;
-    font-weight: 500;
-    color: #6c6c70;
+    padding: 10px 16px;
+    font-size: 15px;
+    font-weight: 400;
+    color: #000;
   }
   .txd-row {
     display: flex;
@@ -680,25 +716,25 @@
   }
   .txd-name {
     font-size: 15px;
-    font-weight: 600;
-    color: #1c1c1e;
+    font-weight: 400;
+    color: #000;
   }
   .txd-amount {
     font-size: 15px;
-    font-weight: 600;
-    color: #1c1c1e;
+    font-weight: 400;
+    color: #000;
     white-space: nowrap;
     margin-left: 12px;
     font-variant-numeric: tabular-nums;
   }
-  .txd-amount.negative { color: #1c1c1e; }
-  .txd-amount.positive { color: #1c1c1e; }
+  .txd-amount.negative { color: #000; }
+  .txd-amount.positive { color: #000; }
   .txd-detail-block {
     padding: 10px 16px 32px;
   }
   .txd-line {
-    font-size: 13.5px;
-    color: #1c1c1e;
+    font-size: 15px;
+    color: #000;
     line-height: 1.9;
     font-weight: 400;
     word-break: break-all;
@@ -1806,6 +1842,19 @@ render();
 
 <!-- TRANSACTION DETAIL OVERLAY -->
 <div id="txDetailOverlay">
+  <div class="txd-topbar">
+    <span class="txd-back" onclick="closeTxDetail()">‹</span>
+    <div class="txd-title-block">
+      <div class="txd-acct-name">Day to Day Account</div>
+      <div class="txd-acct-num">346021 124045412</div>
+    </div>
+    <svg class="txd-share-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M4 12v7a1 1 0 001 1h14a1 1 0 001-1v-7"/>
+      <polyline points="16 6 12 2 8 6"/>
+      <line x1="12" y1="2" x2="12" y2="15"/>
+    </svg>
+  </div>
+  <div class="txd-drag"></div>
   <div class="txd-header">
     <span class="txd-header-title">Transaction History</span>
     <svg class="txd-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
