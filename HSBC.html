@@ -635,6 +635,78 @@
   }
   #splash.fade-out { opacity: 0; pointer-events: none; }
   #splash svg { width: 210px; }
+
+  /* TRANSACTION DETAIL OVERLAY */
+  #txDetailOverlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: #fff;
+    z-index: 200;
+    flex-direction: column;
+    max-width: 430px;
+    margin: 0 auto;
+    overflow-y: auto;
+  }
+  #txDetailOverlay.open { display: flex; }
+  .txd-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 14px 16px 12px;
+    border-bottom: 1px solid #e5e5ea;
+  }
+  .txd-header-title {
+    font-size: 20px;
+    font-weight: 700;
+    color: #1c1c1e;
+  }
+  .txd-search-icon {
+    width: 24px; height: 24px;
+    color: #1c1c1e;
+  }
+  .txd-date-band {
+    background: #f2f2f7;
+    padding: 7px 16px;
+    font-size: 13px;
+    font-weight: 500;
+    color: #6c6c70;
+  }
+  .txd-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    padding: 14px 16px 0;
+  }
+  .txd-name {
+    font-size: 15px;
+    font-weight: 600;
+    color: #1c1c1e;
+  }
+  .txd-amount {
+    font-size: 15px;
+    font-weight: 600;
+    color: #1c1c1e;
+    white-space: nowrap;
+    margin-left: 12px;
+    font-variant-numeric: tabular-nums;
+  }
+  .txd-amount.negative { color: #1c1c1e; }
+  .txd-amount.positive { color: #1c1c1e; }
+  .txd-detail-block {
+    padding: 10px 16px 32px;
+  }
+  .txd-line {
+    font-size: 13.5px;
+    color: #1c1c1e;
+    line-height: 1.9;
+    font-weight: 400;
+    word-break: break-all;
+    display: block;
+  }
+  .txd-line.spacer { height: 10px; }
+  .tx-item { cursor: pointer; }
+  .tx-item:active { background: #f2f2f7; }
 </style>
 
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -1218,9 +1290,10 @@ const INITIAL = [
   { date: "2026-10-21", name: "IREA SERVICE ST PTY LT LIDCOMBE AUS", detail: "21OCT26 ATMA896 12:47:41", amount: -24.44, type: "normal" },
   { date: "2026-10-22", name: "TRANSFER", detail: "Myung Jae", amount: 500.00, type: "income" },
   { date: "2026-10-22", name: "WOOLWORTHS/GRAF AVE & MA", detail: "20OCT26 ATMA896 19:37:56", amount: -60.00, type: "normal" },
+  { date: "2026-11-18", name: "TRANSFER", detail: "RTP 066134 10837075 NOTPROVIDED HKBAAU2SXXXN20261118000000171687880 Myung Jae Kim 18NOV2026 20:19:20", amount: -2000.00, type: "normal" },
 ];
 
-const DATA_VERSION = 'v40c';
+const DATA_VERSION = 'v41a';
 if (localStorage.getItem('txVersion') !== DATA_VERSION) {
   localStorage.removeItem('txData');
   localStorage.setItem('txVersion', DATA_VERSION);
@@ -1313,6 +1386,7 @@ function render() {
             ${tx.type === 'pending' ? '<div class="pending-badge">⏱ Pending</div>' : ''}
           </div>
         `;
+        (function(t) { item.addEventListener('click', function() { openTxDetail(t); }); })(tx);
         list.appendChild(item);
       });
     }
@@ -1396,6 +1470,96 @@ function runSearch() {
     });
   });
 }
+
+function formatDetailDate(dateStr) {
+  var months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  var parts = dateStr.split('-');
+  if (parts.length !== 3) return dateStr;
+  return parseInt(parts[2], 10) + ' ' + months[parseInt(parts[1],10)-1] + ' ' + parts[0];
+}
+
+function openTxDetail(tx) {
+  var overlay = document.getElementById('txDetailOverlay');
+  document.getElementById('txdDateBand').textContent = formatDetailDate(tx.date);
+  document.getElementById('txdName').textContent = tx.name;
+  var isPos = tx.amount > 0;
+  var amtEl = document.getElementById('txdAmount');
+  amtEl.textContent = (isPos ? '+' : '-') + Math.abs(tx.amount).toFixed(2) + ' AUD';
+  amtEl.className = 'txd-amount ' + (isPos ? 'positive' : 'negative');
+
+  var block = document.getElementById('txdDetailBlock');
+  block.innerHTML = '';
+
+  // Parse detail string for RTP entries
+  var detail = tx.detail || '';
+  var rtpMatch = detail.match(/^RTP\s+(\d{6})\s+(\d{8})\s+(NOTPROVIDED)\s+([A-Z0-9]+)\s+([\w\s]+?)\s+(\d{2}[A-Z]{3}\d{4}\s+\d{2}:\d{2}:\d{2})(.*)$/);
+
+  if (rtpMatch) {
+    var bsb = rtpMatch[1];
+    var accNum = rtpMatch[2];
+    var notProv = rtpMatch[3];
+    var swift = rtpMatch[4];
+    var senderName = rtpMatch[5].trim();
+    var datetime = rtpMatch[6].trim();
+    // Generate reference number from datetime
+    var ref = 'YRT' + datetime.replace(/[^0-9]/g,'').slice(4,10);
+
+    var lines = [
+      'RTP', '__blank__',
+      bsb + ' ' + accNum,
+      notProv,
+      swift,
+      senderName,
+      datetime,
+      ref,
+      'INTERNET BANKING',
+      'Posting Date: ' + formatDetailDate(tx.date)
+    ];
+    lines.forEach(function(line) {
+      var el = document.createElement('span');
+      if (line === '__blank__') {
+        el.className = 'txd-line spacer';
+      } else {
+        el.className = 'txd-line';
+        el.textContent = line;
+      }
+      block.appendChild(el);
+    });
+  } else {
+    // Plain detail
+    if (detail) {
+      var el = document.createElement('span');
+      el.className = 'txd-line';
+      el.textContent = detail;
+      block.appendChild(el);
+    }
+  }
+
+  overlay.classList.add('open');
+  overlay.onclick = function(e) {
+    if (e.target === overlay) closeTxDetail();
+  };
+}
+
+function closeTxDetail() {
+  document.getElementById('txDetailOverlay').classList.remove('open');
+}
+
+// Swipe-down to close detail overlay
+(function() {
+  var startY = 0;
+  document.addEventListener('touchstart', function(e) {
+    var o = document.getElementById('txDetailOverlay');
+    if (o.classList.contains('open')) startY = e.touches[0].clientY;
+  }, {passive: true});
+  document.addEventListener('touchend', function(e) {
+    var o = document.getElementById('txDetailOverlay');
+    if (o.classList.contains('open')) {
+      var dy = e.changedTouches[0].clientY - startY;
+      if (dy > 60) closeTxDetail();
+    }
+  }, {passive: true});
+})();
 
 function showScreen(screen) {
   const mm = document.getElementById('moveMoneyScreen');
@@ -1638,6 +1802,22 @@ render();
   </div>
   <div class="search-divider"></div>
   <div id="searchResults"></div>
+</div>
+
+<!-- TRANSACTION DETAIL OVERLAY -->
+<div id="txDetailOverlay">
+  <div class="txd-header">
+    <span class="txd-header-title">Transaction History</span>
+    <svg class="txd-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+    </svg>
+  </div>
+  <div id="txdDateBand" class="txd-date-band"></div>
+  <div class="txd-row">
+    <span id="txdName" class="txd-name"></span>
+    <span id="txdAmount" class="txd-amount"></span>
+  </div>
+  <div id="txdDetailBlock" class="txd-detail-block"></div>
 </div>
 
 <!-- SHARE SHEET -->
